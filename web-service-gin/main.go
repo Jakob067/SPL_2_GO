@@ -55,10 +55,43 @@ func main() {
 	router.GET("/albums", getAlbums)
 	router.GET("/albums/:id", getAlbumByID)
 	router.POST("/albums", postAlbums)
+	router.PUT("/albums/:id", updateAlbum)
+	router.DELETE("/albums/:id", deleteAlbum)
 
 	router.Run("localhost:8080")
 }
 
 func getAlbums(c *gin.Context) {
 	c.IndentedJSON(http.StatusOK, albums)
+}
+
+// updateAlbum replaces the album with the given ID.
+func updateAlbum(c *gin.Context) {
+	id := c.Param("id")
+	var updated album
+	if err := c.BindJSON(&updated); err != nil {
+		return
+	}
+	for i, a := range albums {
+		if a.ID == id {
+			updated.ID = id
+			albums[i] = updated
+			c.IndentedJSON(http.StatusOK, updated)
+			return
+		}
+	}
+	c.IndentedJSON(http.StatusNotFound, gin.H{"message": "album not found"})
+}
+
+// deleteAlbum removes the album with the given ID.
+func deleteAlbum(c *gin.Context) {
+	id := c.Param("id")
+	for i, a := range albums {
+		if a.ID == id {
+			albums = append(albums[:i], albums[i+1:]...)
+			c.Status(http.StatusNoContent)
+			return
+		}
+	}
+	c.IndentedJSON(http.StatusNotFound, gin.H{"message": "album not found"})
 }
