@@ -7,6 +7,28 @@ export default function App() {
   const [form, setForm] = useState(empty)
   const [editing, setEditing] = useState(false)
 
+  const [token, setToken] = useState('')
+
+  const login = async (e) => {
+    e.preventDefault()
+    const body = JSON.stringify(Object.fromEntries(new FormData(e.target)))
+    const res = await fetch('/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
+    if (!res.ok) return alert('Login fehlgeschlagen')
+    setToken((await res.json()).token)
+  }
+
+  // Schreibende Anfragen mit Token; bei 401 (z. B. abgelaufen) neu anmelden
+  const authFetch = async (url, options) => {
+    const res = await fetch(url, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    })
+    if (res.status === 401) {
+      setToken('')
+      alert('Bitte neu anmelden')
+    }
+  }
+
   // READ
   const load = () => fetch('/albums').then(r => r.json()).then(setAlbums)
   useEffect(() => { load() }, [])
@@ -15,11 +37,10 @@ export default function App() {
   const save = async (e) => {
     e.preventDefault()
     const body = JSON.stringify({ ...form, price: Number(form.price) })
-    const headers = { 'Content-Type': 'application/json' }
     if (editing) {
-      await fetch(`/albums/${form.id}`, { method: 'PUT', headers, body })
+      await authFetch(`/albums/${form.id}`, { method: 'PUT', body })
     } else {
-      await fetch('/albums', { method: 'POST', headers, body })
+      await authFetch('/albums', { method: 'POST', body })
     }
     setForm(empty)
     setEditing(false)
@@ -28,7 +49,7 @@ export default function App() {
 
   // DELETE
   const remove = async (id) => {
-    await fetch(`/albums/${id}`, { method: 'DELETE' })
+    await authFetch(`/albums/${id}`, { method: 'DELETE' })
     load()
   }
 
@@ -38,6 +59,16 @@ export default function App() {
   return (
     <div style={{ fontFamily: 'sans-serif', padding: 20 }}>
       <h1>Albums</h1>
+
+      {token ? (
+        <p>Angemeldet <button onClick={() => setToken('')}>Abmelden</button></p>
+      ) : (
+        <form onSubmit={login} style={{ marginBottom: 20 }}>
+          <input name="username" placeholder="Benutzer" required />
+          <input name="password" type="password" placeholder="Passwort" required />
+          <button>Anmelden</button>
+        </form>
+      )}
 
       <form onSubmit={save}>
         <input name="id" placeholder="ID" value={form.id} onChange={change} disabled={editing} required />

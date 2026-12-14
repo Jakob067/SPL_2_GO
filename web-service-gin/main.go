@@ -54,9 +54,10 @@ func main() {
 	router := gin.Default()
 	router.GET("/albums", getAlbums)
 	router.GET("/albums/:id", getAlbumByID)
-	router.POST("/albums", postAlbums)
-	router.PUT("/albums/:id", updateAlbum)
-	router.DELETE("/albums/:id", deleteAlbum)
+	router.POST("/login", login)
+	router.POST("/albums", requireAuth, postAlbums)
+	router.PUT("/albums/:id", requireAuth, updateAlbum)
+	router.DELETE("/albums/:id", requireAuth, deleteAlbum)
 
 	router.Run("localhost:8080")
 }
